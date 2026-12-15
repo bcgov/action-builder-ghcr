@@ -12,8 +12,28 @@ permissions: {}
 
 jobs:
   validate:
-    name: Validate Results
+    # Named to preserve the required status check previously produced by the
+    # reusable workflow ("<caller job> / <callee job>"), so the branch
+    # ruleset needs no change.
+    name: Validate Results / Checks
     if: (! github.event.pull_request.draft)
+    runs-on: ubuntu-26.04
     permissions:
-      pull-requests: write
-    uses: bcgov/quickstart-openshift-helpers/.github/workflows/.pr-validate.yml@a11ad3d1b9288fb40757c4314a62eb86ff227931 # v1.2.1
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: bcgov/actions/pr-validate@985fb26cb0d0a9e58b7b2527b2dcbc1649879bcd # v1.0.0
+
+  results:
+    name: Validate Results
+    needs: [validate]
+    if: always()
+    runs-on: ubuntu-slim
+    timeout-minutes: 1
+    permissions:
+      actions: read
+      checks: read
+    steps:
+      - uses: bcgov/actions/workflow-results@985fb26cb0d0a9e58b7b2527b2dcbc1649879bcd # v1.0.0
+        with:
+          needs: ${{ toJson(needs) }}
